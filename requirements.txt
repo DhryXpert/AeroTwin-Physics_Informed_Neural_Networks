@@ -1,0 +1,12 @@
+# AeroTwin ML & Scientific Computing Dependencies
+# Verified against PyPI on 2026-12-13.
+# On Google Colab, keep the preinstalled CUDA-matched PyTorch wheel (>=2.0.0).
+
+torch>=2.0.0,<3.0.0
+deepxde==1.15.1
+numpy==2.5.5
+scipy==1.18.1
+scikit-optimize==0.10.2
+plotly==7.2.0
+matplotlib==3.11.2
+pytest==9.2.0

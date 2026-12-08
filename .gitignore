@@ -1,1 +1,40 @@
+# Python & Jupyter
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.venv/
+venv/
+env/
+.ipynb_checkpoints/
+
+# Heavy ML artifacts & generated meshes (kept in Google Drive)
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.msh
+*.npz
+*.h5
+results/checkpoints/
+data/*.bin
+data/*.npz
+data/*.msh
+
+# Keep web/public/data/ small (<15 MB) or synced per build; ignore OS temp files
+.DS_Store
+Thumbs.db
+
+# Node / React frontend (web/)
+web/node_modules/
+web/dist/
+web/.vite/
+web/*.local
+npm-debug.log*
+
+# Environment & secrets
+.env
+.env.*
 Docs/
+Reference
