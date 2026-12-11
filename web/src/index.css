@@ -1,0 +1,62 @@
+@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap");
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Poppins", sans-serif;
+  --color-primary: #875cf5;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-display);
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
+  body {
+    background-color: #fcfbfc;
+    color: #111827;
+  }
+
+  html[data-theme="dark"] body {
+    background-color: #0f0f14;
+    color: #e2e2e8;
+  }
+}
+
+.card {
+  @apply bg-white p-6 rounded-2xl shadow-md shadow-gray-100 border border-gray-200/50;
+}
+
+.card-btn {
+  @apply flex items-center gap-2 text-xs font-medium text-gray-700 hover:text-purple-500 bg-gray-50 hover:bg-purple-50 px-3.5 py-2 rounded-lg border border-gray-200/50 cursor-pointer transition-colors;
+}
+
+.theme-toggle-btn {
+  @apply p-2 rounded-full cursor-pointer transition-all duration-200;
+  background-color: #f1f5f9;
+  color: #475569;
+  border: 1px solid #e2e8f0;
+}
+
+html[data-theme="dark"] .card {
+  background-color: #1a1a24;
+  border-color: rgba(75, 75, 100, 0.4);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme="dark"] .card-btn {
+  background-color: #1e1e2a;
+  color: #a8a8c0;
+  border-color: rgba(75, 75, 100, 0.4);
+}
+
+html[data-theme="dark"] .card-btn:hover {
+  background-color: #2a2040;
+  color: #b39dff;
+}
+
+html[data-theme="dark"] .theme-toggle-btn {
+  background-color: #252532;
+  color: #f5c542;
+  border-color: #3a3a50;
+}
