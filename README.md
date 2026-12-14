@@ -37,4 +37,20 @@ Starting from a **2D transient heat conduction PINN** validated against a determ
 ## Development Status & Branching
 
 - **Active Working Branch:** `SAHIL`
-- **Next Milestone:** `M1` — Repository foundation, FastAPI + SQLite skeleton, and React dashboard shell.
+- **Current Progress:** Architecture & documentation complete (`docs/`), plus responsive React + TypeScript frontend dashboard (`frontend/`) running in **Demo Mode** with procedural 3D turbine blade visualization.
+- **Next Milestone:** `M1`/`M2` — FastAPI + SQLite backend skeleton and 2D Crank-Nicolson FDM heat solver.
+
+---
+
+## Frontend Quick Start (`frontend/`)
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Available scripts in `frontend/`:
+- `npm run dev` — Start Vite development server (`http://localhost:5173`)
+- `npm run lint` — Run TypeScript typechecking (`tsc --noEmit`)
+- `npm run build` — Build production bundle (`tsc -b && vite build`)
