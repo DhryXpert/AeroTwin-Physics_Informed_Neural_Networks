@@ -45,8 +45,9 @@ class TurbineBladeGeometry(dde.geometry.Geometry):
 
     def __init__(self, boundary_tol: float = 1.0e-3) -> None:
         self.tol = boundary_tol
-        xmin = np.array([-0.15, -0.35, 0.0], dtype=np.float64)
-        xmax = np.array([1.05, 0.45, H_STAR], dtype=np.float64)
+        real_np = dde.config.real(np)
+        xmin = np.array([-0.15, -0.35, 0.0], dtype=real_np)
+        xmax = np.array([1.05, 0.45, H_STAR], dtype=real_np)
         diam = float(np.linalg.norm(xmax - xmin))
         super().__init__(dim=3, bbox=(xmin, xmax), diam=diam)
 
@@ -57,7 +58,7 @@ class TurbineBladeGeometry(dde.geometry.Geometry):
         return blade_on_boundary(x, tol=self.tol)
 
     def boundary_normal(self, x: np.ndarray) -> np.ndarray:
-        return blade_boundary_normal(x, tol=self.tol)
+        return blade_boundary_normal(x, tol=self.tol).astype(dde.config.real(np))
 
     def random_points(self, n: int, random: str = "pseudo") -> np.ndarray:
         """Sample n points inside the blade honoring DeepXDE sampler names (e.g. Hammersley)."""
@@ -66,7 +67,7 @@ class TurbineBladeGeometry(dde.geometry.Geometry):
         yc, _, yt, _ = naca2412_camber_thickness(s)
         eta = yc + (2.0 * u[:, 1] - 1.0) * yt
         z = u[:, 2] * H_STAR
-        return local_star_to_global(s, eta, z)
+        return local_star_to_global(s, eta, z).astype(dde.config.real(np))
 
     def uniform_points(self, n: int, boundary: bool = True) -> np.ndarray:
         return self.random_points(n, random="Hammersley")
@@ -96,7 +97,7 @@ class TurbineBladeGeometry(dde.geometry.Geometry):
 
         pts_root = _cap_points(n_root, 0.0)
         pts_tip = _cap_points(n_tip, H_STAR)
-        return np.vstack([pts_skin, pts_root, pts_tip])
+        return np.vstack([pts_skin, pts_root, pts_tip]).astype(dde.config.real(np))
 
 
 def build_heat_pinn(
