@@ -1,0 +1,44 @@
+# AeroTwin Default Experiment Configuration (Colab Free Conservative Defaults)
+experiment:
+  seed: 42
+  checkpoint_interval: 500
+  early_stopping_patience: 1500
+  early_stopping_min_delta: 1.0e-6
+
+domain:
+  x_min: 0.0
+  x_max: 0.10        # meters (10 cm blade cross-section scale)
+  y_min: 0.0
+  y_max: 0.05        # meters (5 cm thickness scale)
+  t_min: 0.0
+  t_max: 20.0        # seconds
+
+fdm:
+  nx: 41
+  ny: 21
+  cfl_safety: 0.85   # enforces alpha * dt / dx^2 <= 0.25 * cfl_safety
+
+pinn:
+  hidden_layers: 4
+  neurons_per_layer: 64
+  activation: "tanh"
+  n_collocation: 2048
+  n_ic: 256
+  n_bc: 512
+  n_sensors: 12
+  adam_epochs: 2000
+  learning_rate: 1.0e-3
+  lr_step_size: 750
+  lr_gamma: 0.5
+  use_lbfgs: false
+  lbfgs_max_iter: 200
+  loss_weights:
+    pde: 1.0
+    ic: 10.0
+    bc: 10.0
+    data: 5.0
+
+storage:
+  drive_root: "/content/drive/MyDrive/AeroTwin"
+  local_colab_root: "/content/AeroTwin_Artifacts"
+  local_dev_root: "./artifacts/AeroTwin_Artifacts"

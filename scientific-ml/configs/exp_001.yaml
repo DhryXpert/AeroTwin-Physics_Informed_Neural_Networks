@@ -1,0 +1,38 @@
+# AeroTwin First Working PINN Experiment Configuration
+experiment_id: "AEROTWIN-PINN-EXP-001"
+
+domain:
+  length_m: 0.10        # Square spatial domain [0, L] x [0, L]
+  t_min: 0.0
+  t_max: 10.0
+
+physics:
+  rho_kg_m3: 1000.0
+  cp_j_kg_k: 100.0
+  k_w_m_k: 5.0          # alpha = 5.0e-5 m^2/s
+  q_source_w_m3: 0.0
+  t_ambient_k: 600.0    # T_inf homogeneous Dirichlet boundary
+  amplitude_k: 300.0    # Initial peak excess A
+
+fdm:
+  nx: 31                # Equal spacing dx = dy = L / (nx - 1)
+  ny: 31
+  cfl_safety: 0.85      # Enforces alpha * dt / dx^2 <= 0.25 * cfl_safety
+
+pinn:
+  hidden_layers: 5
+  neurons_per_layer: 64
+  activation: "tanh"
+
+training:
+  seed: 42
+  n_collocation: 2000
+  n_ic: 300
+  n_bc: 500
+  n_sensors: 100
+  epochs: 2000
+  learning_rate: 0.001
+  lr_step_size: 800
+  lr_gamma: 0.5
+  checkpoint_interval: 500
+  early_stopping_patience: 1500

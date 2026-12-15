@@ -1,0 +1,47 @@
+# AeroTwin Controlled Optimization Experiment Configuration
+experiment_id: "AEROTWIN-PINN-EXP-002"
+baseline_experiment_id: "AEROTWIN-PINN-EXP-001"
+
+domain:
+  length_m: 0.10
+  t_min: 0.0
+  t_max: 10.0
+
+physics:
+  rho_kg_m3: 1000.0
+  cp_j_kg_k: 100.0
+  k_w_m_k: 5.0
+  q_source_w_m3: 0.0
+  t_ambient_k: 600.0
+  amplitude_k: 300.0
+
+fdm:
+  nx: 31
+  ny: 31
+  cfl_safety: 0.85
+
+pinn:
+  hidden_layers: 5
+  neurons_per_layer: 64
+  activation: "tanh"
+
+training:
+  seed: 42
+  n_collocation: 2000
+  n_ic: 300
+  n_bc: 500
+  n_sensors: 100
+  epochs: 2000
+  learning_rate: 0.001
+  scheduler_type: "cosine"
+  lr_min: 1.0e-5
+  sampling_method: "sobol"
+  grad_clip_norm: 1.0
+  lambda_pde: 5.0
+  lambda_ic: 10.0
+  lambda_bc: 10.0
+  lambda_data: 5.0
+  use_lbfgs: true
+  lbfgs_max_iter: 150
+  checkpoint_interval: 500
+  early_stopping_patience: 1500

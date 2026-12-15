@@ -1,0 +1,21 @@
+# Reference Aerospace Superalloy Thermal Properties (Nominal Room-to-Midrange Constants)
+# Note: 2D MVP assumes constant isotropic properties unless inverse mode estimates effective k.
+materials:
+  inconel_718:
+    name: "Inconel 718 (Nominal)"
+    rho_kg_m3: 8190.0
+    cp_j_kg_k: 435.0
+    k_w_m_k: 11.4
+    reference_temp_k: 600.0
+  cmsx_4:
+    name: "CMSX-4 Single Crystal Superalloy (Nominal)"
+    rho_kg_m3: 8700.0
+    cp_j_kg_k: 410.0
+    k_w_m_k: 14.2
+    reference_temp_k: 600.0
+  benchmark_fast_diffusion:
+    name: "Scaled Benchmark Solid (Fast Diffusion for Colab Free Demo)"
+    rho_kg_m3: 1000.0
+    cp_j_kg_k: 100.0
+    k_w_m_k: 5.0
+    reference_temp_k: 600.0
