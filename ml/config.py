@@ -15,12 +15,30 @@ ALPHA = K_REF / (RHO * CP)  # thermal diffusivity [m^2/s]
 # Blade dimensions & thermal window
 CHORD = 0.04          # root chord [m] (40 mm)
 SPAN = 0.08           # span length [m] (80 mm)
-T_COOL = 300.0        # initial / cooled root temperature [K]
-T_GAS = 1250.0        # hot combustion gas temperature [K]
-T_MAX = 10.0          # transient window [s]
+H_STAR = SPAN / CHORD # dimensionless span (= 2.0)
+TAPER = 0.28          # chord reduction from root to tip (tip = 0.72 * root)
+TWIST_DEG = 28.0      # linear twist from root (0 deg) to tip (28 deg)
 
-# Dimensionless Fourier number Fo = alpha * t_max / chord^2
+T_COOL = 300.0        # initial / cooled root temperature [K]
+T_GAS = 1250.0        # hot combustion gas temperature at leading edge [K]
+T_MAX = 10.0          # transient window [s]
+H_CONV_BASE = 650.0   # base convective heat transfer coeff [W/(m^2*K)]
+H_CONV_LE = 1200.0    # leading-edge convective heat transfer coeff [W/(m^2*K)]
+
+# Dimensionless Fourier & Biot numbers
 FO_REF = ALPHA * T_MAX / (CHORD ** 2)
+BI_BASE_REF = H_CONV_BASE * CHORD / K_REF
+BI_LE_REF = H_CONV_LE * CHORD / K_REF
+
+
+def fo_for_k_ratio(k_ratio=1.0):
+    """Fourier number Fo(k_tilde) = Fo_ref * (k / k_ref)."""
+    return FO_REF * k_ratio
+
+
+def bi_for_k_ratio(h_w_m2k: float = H_CONV_BASE, k_ratio=1.0):
+    """Biot number Bi(k_tilde) = (h * L_ref / k_ref) / (k / k_ref)."""
+    return (h_w_m2k * CHORD / K_REF) / k_ratio
 
 
 def to_dimensionless_temp(temp_k):
