@@ -98,7 +98,8 @@ class LocalStorageBackend(StorageBackend):
         try:
             with zipfile.ZipFile(tmp_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
                 for rel in self.list_files():
-                    if rel == zip_relative_path:
+                    name = Path(rel).name
+                    if rel == zip_relative_path or name.startswith(".tmp_") or rel.endswith(".zip"):
                         continue
                     if include_prefixes and not any(rel.startswith(p) for p in include_prefixes):
                         continue

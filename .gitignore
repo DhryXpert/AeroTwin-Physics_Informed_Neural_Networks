@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+frontend/dist/
+
+# Python / SciML
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Databases & local secrets
+*.db
+*.sqlite3
+.env
+.env.local
+*credentials*.json
+*token*.json
+
+# Heavy artifacts, checkpoints & datasets (never commit binaries)
+checkpoints/
+artifacts/
+experiments/
+logs/
+*.pt
+*.pth
+*.safetensors
+*.h5
+*.hdf5
+*.npz
+*.zip
+datasets/raw/
+datasets/processed/
+
+# OS / IDE / Colab temp
+.DS_Store
+Thumbs.db
+.ipynb_checkpoints/
