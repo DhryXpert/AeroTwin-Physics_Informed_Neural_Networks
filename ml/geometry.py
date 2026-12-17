@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import numpy as np
 
-from ml.config import CHORD, H_STAR, SPAN, TAPER, TWIST_DEG
+from ml.config import CHORD, H_STAR, SEED, SPAN, TAPER, TWIST_DEG
 
 
 def naca2412_camber_thickness(s: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
@@ -208,6 +208,78 @@ def export_mesh_json(out_path: str | Path = "web/public/blade_mesh.json") -> Pat
     return dest
 
 
+def sample_collocation_points(
+    n_interior: int = 2000,
+    n_boundary: int = 1000,
+    seed: int = SEED,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Sample reproducible random interior and boundary points in dimensionless coords."""
+    rng = np.random.default_rng(seed)
+
+    # Interior points inside the blade
+    u_in = rng.random((n_interior, 3))
+    s_in = 0.5 * (1.0 - np.cos(np.pi * u_in[:, 0]))
+    yc_in, _, yt_in, _ = naca2412_camber_thickness(s_in)
+    eta_in = yc_in + (2.0 * u_in[:, 1] - 1.0) * yt_in
+    z_in = u_in[:, 2] * H_STAR
+    interior = local_star_to_global(s_in, eta_in, z_in)
+
+    # Boundary points: 84% airfoil skin, 8% cooled root, 8% tip
+    n_root = max(1, int(0.08 * n_boundary))
+    n_tip = max(1, int(0.08 * n_boundary))
+    n_skin = max(1, n_boundary - n_root - n_tip)
+
+    u_sk = rng.random((n_skin, 2))
+    s_sk = 0.5 * (1.0 - np.cos(np.pi * u_sk[:, 0]))
+    yc_sk, _, yt_sk, _ = naca2412_camber_thickness(s_sk)
+    upper = np.arange(n_skin) % 2 == 0
+    eta_sk = np.where(upper, yc_sk + yt_sk, yc_sk - yt_sk)
+    pts_skin = local_star_to_global(s_sk, eta_sk, u_sk[:, 1] * H_STAR)
+
+    def _cap(count: int, z_val: float) -> np.ndarray:
+        u_c = rng.random((count, 2))
+        s_c = 0.5 * (1.0 - np.cos(np.pi * u_c[:, 0]))
+        yc_c, _, yt_c, _ = naca2412_camber_thickness(s_c)
+        eta_c = yc_c + (2.0 * u_c[:, 1] - 1.0) * yt_c
+        return local_star_to_global(s_c, eta_c, np.full(count, z_val))
+
+    boundary = np.vstack([pts_skin, _cap(n_root, 0.0), _cap(n_tip, H_STAR)])
+    return interior, boundary
+
+
+def export_collocation_json(
+    out_path: str | Path = "web/public/collocation_points.json",
+    n_interior: int = 2000,
+    n_boundary: int = 1000,
+    seed: int = SEED,
+) -> Path:
+    """Export random 3D collocation points (mm, aligned with blade_mesh.json) to JSON."""
+    interior_star, boundary_star = sample_collocation_points(n_interior, n_boundary, seed)
+
+    def _to_ui_mm(pts_star: np.ndarray) -> np.ndarray:
+        centered = pts_star.copy()
+        centered[:, 0] -= 0.25
+        centered[:, 2] -= 0.5 * H_STAR
+        return np.round(centered * (CHORD * 1e3), 4)
+
+    int_mm = _to_ui_mm(interior_star)
+    bnd_mm = _to_ui_mm(boundary_star)
+    payload = {
+        "name": "NACA 2412 Collocation Points",
+        "units": "mm",
+        "seed": int(seed),
+        "num_interior": int(len(int_mm)),
+        "num_boundary": int(len(bnd_mm)),
+        "interior": int_mm.flatten().tolist(),
+        "boundary": bnd_mm.flatten().tolist(),
+    }
+    dest = Path(out_path)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(json.dumps(payload), encoding="utf-8")
+    return dest
+
+
 if __name__ == "__main__":
-    path = export_mesh_json()
-    print(f"Saved {path}")
+    mesh_path = export_mesh_json()
+    colloc_path = export_collocation_json()
+    print(f"Saved {mesh_path} and {colloc_path}")
