@@ -1,0 +1,57 @@
+# AeroTwin Inverse Thermal Conductivity Discovery Configuration
+experiment_id: "AEROTWIN-PINN-EXP-003"
+
+domain:
+  length_m: 0.10
+  t_min: 0.0
+  t_max: 10.0
+
+physics:
+  rho_kg_m3: 1000.0
+  cp_j_kg_k: 100.0
+  true_k_w_m_k: 5.0     # Ground-truth k (hidden from optimizer; used ONLY for sensor gen & eval)
+  q_source_w_m3: 0.0
+  t_ambient_k: 600.0
+  amplitude_k: 300.0
+
+pinn:
+  hidden_layers: 5
+  neurons_per_layer: 64
+  activation: "tanh"
+
+sensors:
+  n_train: 100
+  n_val: 50
+  seed: 42
+
+training:
+  seed: 42
+  n_collocation: 2000
+  n_ic: 300
+  n_bc: 500
+  epochs: 2000
+  learning_rate: 0.001
+  k_learning_rate: 0.01
+  scheduler_type: "cosine"
+  lr_min: 1.0e-5
+  sampling_method: "sobol"
+  grad_clip_norm: 1.0
+  lambda_pde: 5.0
+  lambda_ic: 10.0
+  lambda_bc: 10.0
+  lambda_data: 15.0
+  use_lbfgs: true
+  lbfgs_max_iter: 150
+  checkpoint_interval: 500
+  early_stopping_patience: 1500
+
+cases:
+  - case_id: "noise_free_guess_8"
+    noise_std_k: 0.0
+    initial_k_guess: 8.0
+  - case_id: "low_noise_guess_8"
+    noise_std_k: 1.5
+    initial_k_guess: 8.0
+  - case_id: "noise_free_guess_2_5"
+    noise_std_k: 0.0
+    initial_k_guess: 2.5

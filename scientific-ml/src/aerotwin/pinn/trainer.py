@@ -222,13 +222,24 @@ def train_pinn(
     device: torch.device | None = None,
     resume_checkpoint_path: str | None = None,
     use_inferred_k: bool = False,
+    custom_sensor_data: dict[str, torch.Tensor] | None = None,
+    k_learning_rate: float | None = None,
 ) -> dict[str, Any]:
     """Train or resume HeatPINN2D with periodic checkpointing and early stopping."""
     dev = device or compute_device()
     set_seed(config.seed)
     model = model.to(dev)
 
-    optimizer = torch.optim.Adam(model.parameters(), lr=config.learning_rate)
+    if k_learning_rate is not None and model.raw_k is not None:
+        net_params = [p for n, p in model.named_parameters() if n != "raw_k"]
+        optimizer = torch.optim.Adam(
+            [
+                {"params": net_params, "lr": config.learning_rate},
+                {"params": [model.raw_k], "lr": k_learning_rate},
+            ]
+        )
+    else:
+        optimizer = torch.optim.Adam(model.parameters(), lr=config.learning_rate)
     if config.scheduler_type == "cosine":
         scheduler: Any = torch.optim.lr_scheduler.CosineAnnealingLR(
             optimizer, T_max=max(1, config.epochs), eta_min=config.lr_min
@@ -255,6 +266,10 @@ def train_pinn(
         history = list(ckpt.get("history", []))
 
     pts = sample_training_points(domain, material, config, dev)
+    if custom_sensor_data is not None:
+        for key in ("x_s", "y_s", "t_s", "u_s"):
+            if key in custom_sensor_data:
+                pts[key] = custom_sensor_data[key].to(dev)
     temp_scale = max(1.0, model.norm.temp_std_k)
     pde_scale = max(1.0, material.rho_kg_m3 * material.cp_j_kg_k * temp_scale / max(1.0, domain.t_max))
     epochs_no_improve = 0
