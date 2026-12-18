@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aerotwin-backend"
+version = "0.1.0"
+description = "AeroTwin FastAPI inference backend serving trained 2D transient heat PINN checkpoints."
+requires-python = ">=3.10"
+dependencies = [
+  "fastapi>=0.110.0",
+  "pydantic>=2.5.0",
+  "uvicorn>=0.27.0",
+  "torch>=2.1.0",
+  "numpy>=1.24.0",
+]

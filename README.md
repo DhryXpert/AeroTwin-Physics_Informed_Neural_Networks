@@ -29,6 +29,7 @@ Starting from a **2D transient heat conduction PINN** validated against a determ
 | [Engineering Scenarios](docs/ENGINEERING_SCENARIOS.md) | Governing transient heat equations, SI parameters, and mathematical specs for forward, sparse-sensor, and inverse-$k$ cases. |
 | [Dataset Research](docs/DATASET_RESEARCH.md) | Verified survey of public datasets (Zenodo VKI LS-94, NASA C-MAPSS, PDEBench, UCI, Hugging Face, Kaggle) and primary/fallback choices. |
 | [API Specification](docs/API_SPECIFICATION.md) | REST endpoints (`/api/v1/*`) with JSON request/response contracts for projects, datasets, simulations, training, inference, and metrics. |
+| [Backend Inference Guide](docs/BACKEND_API_GUIDE.md) | FastAPI PINN inference server setup, metric-driven checkpoint selection, Swagger docs, and examples. |
 | [Development Roadmap](docs/DEVELOPMENT_ROADMAP.md) | Phased milestones (M1–M8) with measurable engineering acceptance criteria. |
 | [Project Structure](docs/PROJECT_STRUCTURE.md) | Proposed monorepo layout separating `frontend/`, `backend/`, `scientific-ml/`, `datasets/`, `models/`, `docs/`, `scripts/`, `tests/`, and `infrastructure/`. |
 

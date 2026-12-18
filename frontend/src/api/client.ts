@@ -1,10 +1,10 @@
 /**
- * FastAPI REST client scaffold aligned with docs/API_SPECIFICATION.md.
- * Currently unused in live mode until backend/ is implemented; UI pages consume
- * demo services while keeping this typed client ready for integration.
+ * FastAPI REST client for AeroTwin PINN inference and workspace endpoints.
+ * Preserves existing scaffold while exposing typed inference helpers for
+ * /health, /model/info, /experiments, /predict, /predict/grid, and /simulate.
  */
 
-const DEFAULT_API_BASE = import.meta.env.VITE_API_BASE_URL ?? '/api/v1';
+const DEFAULT_API_BASE = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000';
 
 export class ApiClientError extends Error {
   status: number;
@@ -16,6 +16,70 @@ export class ApiClientError extends Error {
     this.status = status;
     this.code = code;
   }
+}
+
+export interface PredictPointsPayload {
+  x: number[];
+  y: number[];
+  t: number[];
+  experiment_id?: string;
+}
+
+export interface PredictPointsResponse {
+  experiment_id: string;
+  units: 'K';
+  count: number;
+  temperature_k: number[];
+  inference_ms: number;
+  device: string;
+}
+
+export interface PredictGridPayload {
+  nx: number;
+  ny: number;
+  time_sec: number;
+  x_min?: number;
+  x_max?: number;
+  y_min?: number;
+  y_max?: number;
+  experiment_id?: string;
+}
+
+export interface PredictGridResponse {
+  experiment_id: string;
+  units: 'K';
+  time_sec: number;
+  nx: number;
+  ny: number;
+  x_coords: number[];
+  y_coords: number[];
+  temperature_k: number[][];
+  t_min_k: number;
+  t_max_k: number;
+  t_mean_k: number;
+  inference_ms: number;
+}
+
+export interface SimulatePayload {
+  time_steps: number[];
+  nx: number;
+  ny: number;
+  experiment_id?: string;
+}
+
+export interface SimulateResponse {
+  experiment_id: string;
+  units: 'K';
+  nx: number;
+  ny: number;
+  total_inference_ms: number;
+  frames: Array<{
+    time_sec: number;
+    t_min_k: number;
+    t_max_k: number;
+    t_mean_k: number;
+    temperature_k: number[][];
+  }>;
 }
 
 export async function apiRequest<T>(
@@ -39,6 +103,8 @@ export async function apiRequest<T>(
       if (body?.error?.message) {
         errorMsg = body.error.message;
         errorCode = body.error.code;
+      } else if (body?.detail) {
+        errorMsg = typeof body.detail === 'string' ? body.detail : JSON.stringify(body.detail);
       }
     } catch {
       // Ignore JSON parse error on non-JSON error responses
@@ -50,13 +116,14 @@ export async function apiRequest<T>(
 }
 
 export const aeroApi = {
-  listProjects: () => apiRequest<unknown[]>('/projects'),
-  createSimulation: (payload: unknown) =>
-    apiRequest<unknown>('/simulations', { method: 'POST', body: JSON.stringify(payload) }),
-  launchTrainingRun: (payload: unknown) =>
-    apiRequest<unknown>('/training-runs', { method: 'POST', body: JSON.stringify(payload) }),
-  getTrainingStatus: (runId: string) =>
-    apiRequest<unknown>(`/training-runs/${runId}/status`),
-  predictField: (payload: unknown) =>
-    apiRequest<unknown>('/inference/predict', { method: 'POST', body: JSON.stringify(payload) }),
+  getHealth: () => apiRequest<{ status: string; device: string; model_loaded: boolean; active_experiment_id: string | null }>('/health'),
+  getModelInfo: (experimentId?: string) =>
+    apiRequest<Record<string, unknown>>(experimentId ? `/model/info?experiment_id=${encodeURIComponent(experimentId)}` : '/model/info'),
+  listExperiments: () => apiRequest<{ active_experiment_id: string | null; count: number; experiments: unknown[] }>('/experiments'),
+  predictPoints: (payload: PredictPointsPayload) =>
+    apiRequest<PredictPointsResponse>('/predict', { method: 'POST', body: JSON.stringify(payload) }),
+  predictGrid: (payload: PredictGridPayload) =>
+    apiRequest<PredictGridResponse>('/predict/grid', { method: 'POST', body: JSON.stringify(payload) }),
+  simulateSequence: (payload: SimulatePayload) =>
+    apiRequest<SimulateResponse>('/simulate', { method: 'POST', body: JSON.stringify(payload) }),
 };
