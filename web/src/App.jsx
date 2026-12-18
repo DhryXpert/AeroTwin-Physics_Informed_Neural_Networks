@@ -5,7 +5,9 @@ import BladeScene from "./BladeScene";
 export default function App() {
   const [theme, setTheme] = useState(() => localStorage.getItem("theme") || "light");
   const [mesh, setMesh] = useState(null);
+  const [collocation, setCollocation] = useState(null);
   const [wireframe, setWireframe] = useState(false);
+  const [showCollocation, setShowCollocation] = useState(true);
   const [error, setError] = useState(null);
 
   const isDark = theme === "dark";
@@ -16,12 +18,19 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
-    fetch("/blade_mesh.json")
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    Promise.all([
+      fetch("/blade_mesh.json").then((res) => {
+        if (!res.ok) throw new Error(`blade_mesh.json: HTTP ${res.status}`);
         return res.json();
+      }),
+      fetch("/collocation_points.json")
+        .then((res) => (res.ok ? res.json() : null))
+        .catch(() => null),
+    ])
+      .then(([meshData, collocData]) => {
+        setMesh(meshData);
+        setCollocation(collocData);
       })
-      .then(setMesh)
       .catch((err) => setError(err.message));
   }, []);
 
@@ -68,21 +77,63 @@ export default function App() {
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setWireframe((w) => !w)}
-              className="card-btn"
-            >
-              {wireframe ? "Solid View" : "Wireframe View"}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {collocation && (
+                <button
+                  type="button"
+                  aria-pressed={showCollocation}
+                  onClick={() => setShowCollocation((s) => !s)}
+                  className="card-btn"
+                  style={
+                    showCollocation
+                      ? {
+                          backgroundColor: "#875cf5",
+                          color: "#ffffff",
+                          borderColor: "#875cf5",
+                        }
+                      : undefined
+                  }
+                >
+                  {showCollocation ? "Hide Collocation" : "Show Collocation"}
+                </button>
+              )}
+
+              <button
+                type="button"
+                aria-pressed={wireframe}
+                onClick={() => setWireframe((w) => !w)}
+                className="card-btn"
+              >
+                {wireframe ? "Solid View" : "Wireframe View"}
+              </button>
+            </div>
           </div>
+
+          {showCollocation && collocation && (
+            <div className="flex flex-wrap items-center gap-4 text-xs opacity-80 mb-3">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block" />
+                Interior PDE Points ({collocation.num_interior.toLocaleString()})
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block" />
+                Boundary BC Points ({collocation.num_boundary.toLocaleString()})
+              </span>
+            </div>
+          )}
 
           {error ? (
             <div className="p-4 rounded-xl bg-red-500/10 text-red-500 text-sm">
               Failed to load /blade_mesh.json: {error}
             </div>
           ) : (
-            <BladeScene mesh={mesh} wireframe={wireframe} isDark={isDark} />
+            <BladeScene
+              mesh={mesh}
+              collocation={collocation}
+              wireframe={wireframe}
+              showCollocation={showCollocation}
+              isDark={isDark}
+            />
           )}
         </section>
       </main>
