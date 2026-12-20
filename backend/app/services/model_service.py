@@ -66,13 +66,14 @@ class PINNModelService:
                     exp_id = pt_file.stem.replace(f"_{folder}", "")
                     ckpt_map.setdefault(exp_id, pt_file)
 
-        # Also check experiments/<id>/model_checkpoint.pt
+        # Also check experiments/<id>/model_checkpoint.pt only when self-contained and no sub-case ckpts exist
         exp_root = self.artifacts_root / "experiments"
         if exp_root.is_dir():
             for exp_dir in sorted(exp_root.iterdir()):
                 if not exp_dir.is_dir():
                     continue
-                if exp_dir.name not in ckpt_map:
+                has_subcases = any(k.startswith(f"{exp_dir.name}_") for k in ckpt_map)
+                if exp_dir.name not in ckpt_map and not has_subcases:
                     candidate = exp_dir / "model_checkpoint.pt"
                     if candidate.is_file():
                         ckpt_map[exp_dir.name] = candidate
@@ -106,17 +107,29 @@ class PINNModelService:
 
     def _read_validation_metrics(self, experiment_id: str) -> dict[str, Any] | None:
         base_id = experiment_id
+        case_id: str | None = None
         for suffix in ("_noise_free_guess_8", "_low_noise_guess_8", "_noise_free_guess_2_5"):
             if experiment_id.endswith(suffix):
                 base_id = experiment_id[: -len(suffix)]
+                case_id = suffix.lstrip("_")
                 break
         metrics_file = self.artifacts_root / "experiments" / base_id / "validation_metrics.json"
         if not metrics_file.is_file():
             return None
         try:
-            return json.loads(metrics_file.read_text(encoding="utf-8"))
+            data = json.loads(metrics_file.read_text(encoding="utf-8"))
         except Exception:
             return None
+
+        if case_id and isinstance(data.get("all_cases"), list):
+            for case in data["all_cases"]:
+                if case.get("case_id") == case_id:
+                    return {
+                        "experiment_id": experiment_id,
+                        "base_experiment_id": base_id,
+                        "selected_case": case,
+                    }
+        return data
 
     @staticmethod
     def _extract_ranking_metric(metrics_data: dict[str, Any] | None) -> tuple[float | None, float | None, str]:
@@ -125,6 +138,9 @@ class PINNModelService:
         if "pinn_vs_analytical" in metrics_data:
             pva = metrics_data["pinn_vs_analytical"]
             return float(pva["relative_l2"]), float(pva["rmse_k"]), "full_field"
+        if "selected_case" in metrics_data and "held_out_sensor_metrics" in metrics_data["selected_case"]:
+            hm = metrics_data["selected_case"]["held_out_sensor_metrics"]
+            return float(hm["relative_l2"]), float(hm["rmse_k"]), "sparse_sensors"
         if "primary_case" in metrics_data and "held_out_sensor_metrics" in metrics_data["primary_case"]:
             hm = metrics_data["primary_case"]["held_out_sensor_metrics"]
             return float(hm["relative_l2"]), float(hm["rmse_k"]), "sparse_sensors"

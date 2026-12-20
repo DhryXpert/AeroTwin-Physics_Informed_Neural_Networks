@@ -30,6 +30,10 @@ Starting from a **2D transient heat conduction PINN** validated against a determ
 | [Dataset Research](docs/DATASET_RESEARCH.md) | Verified survey of public datasets (Zenodo VKI LS-94, NASA C-MAPSS, PDEBench, UCI, Hugging Face, Kaggle) and primary/fallback choices. |
 | [API Specification](docs/API_SPECIFICATION.md) | REST endpoints (`/api/v1/*`) with JSON request/response contracts for projects, datasets, simulations, training, inference, and metrics. |
 | [Backend Inference Guide](docs/BACKEND_API_GUIDE.md) | FastAPI PINN inference server setup, metric-driven checkpoint selection, Swagger docs, and examples. |
+| [Colab Workflow](docs/COLAB_WORKFLOW.md) | End-to-end Google Colab setup, 3-mode storage fallback, ZIP backup/restore, and notebook execution order. |
+| [Colab Troubleshooting](docs/COLAB_TROUBLESHOOTING.md) | Diagnostics for `credential propagation was unsuccessful` and safe Mode C fallback guidance. |
+| [Deployment Guide](docs/DEPLOYMENT_GUIDE.md) | Environment variables, local runbook, Docker Compose setup, and artifact volume strategy. |
+| [Final Technical Report](docs/FINAL_PROJECT_REPORT.md) | Complete methodology, measured `EXP-001`/`EXP-002`/`EXP-003` metrics, latency benchmarks, and honest limitations. |
 | [Development Roadmap](docs/DEVELOPMENT_ROADMAP.md) | Phased milestones (M1–M8) with measurable engineering acceptance criteria. |
 | [Project Structure](docs/PROJECT_STRUCTURE.md) | Proposed monorepo layout separating `frontend/`, `backend/`, `scientific-ml/`, `datasets/`, `models/`, `docs/`, `scripts/`, `tests/`, and `infrastructure/`. |
 
@@ -38,18 +42,28 @@ Starting from a **2D transient heat conduction PINN** validated against a determ
 ## Development Status & Branching
 
 - **Active Working Branch:** `SAHIL`
-- **Current Progress:** Architecture & documentation complete (`docs/`), plus responsive React + TypeScript frontend dashboard (`frontend/`) running in **Demo Mode** with procedural 3D turbine blade visualization.
-- **Next Milestone:** `M1`/`M2` — FastAPI + SQLite backend skeleton and 2D Crank-Nicolson FDM heat solver.
+- **Current Progress:** End-to-end 2D transient heat conduction pipeline implemented across `scientific-ml/` (`EXP-001`, `EXP-002`, `EXP-003`), `notebooks/` (`01`–`07`), `backend/` (FastAPI PINN inference), `frontend/` (React + Three.js 3D Digital Twin Studio), `infrastructure/` (Docker templates), and `docs/`.
+- **Validation Scope:** Measured metrics use synthetic manufactured-solution data on local CPU (`torch 2.11.0+cpu`). Colab GPU runs and live cloud deployment remain pending.
 
 ---
 
-## Frontend Quick Start (`frontend/`)
+## Complete Local Runbook
 
-```bash
+```powershell
+# 1. Start FastAPI PINN Inference Backend
+cd backend
+$env:AEROTWIN_ARTIFACTS_ROOT = "D:\AEROTWIN\artifacts\AeroTwin_Artifacts"
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+
+# 2. Start React + Three.js Frontend (in a second terminal)
 cd frontend
 npm install
 npm run dev
 ```
+
+- **3D Digital Twin Studio:** `http://localhost:5173/studio`
+- **Swagger API Docs:** `http://127.0.0.1:8000/docs`
+- **Backend Health:** `http://127.0.0.1:8000/health`
 
 Available scripts in `frontend/`:
 - `npm run dev` — Start Vite development server (`http://localhost:5173`)

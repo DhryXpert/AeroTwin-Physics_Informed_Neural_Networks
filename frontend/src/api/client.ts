@@ -86,14 +86,29 @@ export async function apiRequest<T>(
   path: string,
   options: RequestInit = {},
   baseUrl = DEFAULT_API_BASE,
+  timeoutMs = 10000,
 ): Promise<T> {
-  const response = await fetch(`${baseUrl}${path}`, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-    ...options,
-  });
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
+
+  let response: Response;
+  try {
+    response = await fetch(`${baseUrl}${path}`, {
+      ...options,
+      signal: options.signal ?? controller.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        ...options.headers,
+      },
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new ApiClientError(`Request timed out after ${timeoutMs}ms (${path})`, 408, 'TIMEOUT');
+    }
+    throw err;
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
 
   if (!response.ok) {
     let errorMsg = `Request failed (${response.status})`;
