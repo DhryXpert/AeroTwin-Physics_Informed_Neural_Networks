@@ -91,6 +91,30 @@ export const DigitalTwinStudioPage: React.FC = () => {
     [backendConnected],
   );
 
+  // Refresh domain t_max whenever the active experiment changes
+  useEffect(() => {
+    if (!backendConnected || !selectedExperimentId) return;
+    let cancelled = false;
+    aeroApi
+      .getModelInfo(selectedExperimentId)
+      .then((info) => {
+        if (cancelled) return;
+        const norm = info.normalization as { t_max?: number } | undefined;
+        if (norm?.t_max && Number.isFinite(norm.t_max)) {
+          setMaxTimeSec(norm.t_max);
+          setTimeSec((prev) => Math.min(prev, norm.t_max!));
+        }
+      })
+      .catch(() => {
+        // Error state will be surfaced by prediction fetch if backend drops
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [backendConnected, selectedExperimentId]);
+
+  const scaleInvalid = !Number.isFinite(scaleMinK) || !Number.isFinite(scaleMaxK) || scaleMinK >= scaleMaxK;
+
   // Debounced fetch when slider or experiment changes
   useEffect(() => {
     if (!backendConnected || !selectedExperimentId) return;
@@ -295,6 +319,11 @@ export const DigitalTwinStudioPage: React.FC = () => {
                   className="mt-1 w-full rounded-lg border border-aero-border bg-aero-bg px-2.5 py-1.5 font-mono text-xs"
                 />
               </div>
+              {scaleInvalid && (
+                <p className="col-span-2 text-[11px] font-medium text-[#8B2626]">
+                  Scale Min must be strictly less than Scale Max for accurate thermal color mapping.
+                </p>
+              )}
             </div>
 
             <div className="flex items-center justify-between border-t border-aero-border pt-3 text-xs">

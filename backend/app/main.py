@@ -171,6 +171,10 @@ def _resolve_model(service: PINNModelService, experiment_id: str | None):
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ModelNotLoadedError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=f"Incompatible model checkpoint: {exc}") from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 app = create_app()

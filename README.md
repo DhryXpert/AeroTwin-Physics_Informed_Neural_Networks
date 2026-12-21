@@ -34,6 +34,7 @@ Starting from a **2D transient heat conduction PINN** validated against a determ
 | [Colab Troubleshooting](docs/COLAB_TROUBLESHOOTING.md) | Diagnostics for `credential propagation was unsuccessful` and safe Mode C fallback guidance. |
 | [Deployment Guide](docs/DEPLOYMENT_GUIDE.md) | Environment variables, local runbook, Docker Compose setup, and artifact volume strategy. |
 | [Final Technical Report](docs/FINAL_PROJECT_REPORT.md) | Complete methodology, measured `EXP-001`/`EXP-002`/`EXP-003` metrics, latency benchmarks, and honest limitations. |
+| [Phase 11 Validation Report](docs/PHASE_11_VALIDATION_REPORT.md) | Autograd/FDM finite-difference proof, checkpoint reproducibility checks, and hardened QA status. |
 | [Development Roadmap](docs/DEVELOPMENT_ROADMAP.md) | Phased milestones (M1–M8) with measurable engineering acceptance criteria. |
 | [Project Structure](docs/PROJECT_STRUCTURE.md) | Proposed monorepo layout separating `frontend/`, `backend/`, `scientific-ml/`, `datasets/`, `models/`, `docs/`, `scripts/`, `tests/`, and `infrastructure/`. |
 
