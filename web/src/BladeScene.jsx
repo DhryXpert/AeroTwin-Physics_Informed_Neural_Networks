@@ -1,30 +1,50 @@
 import { useEffect, useMemo } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
+import { interpolateTurbo } from "d3-scale-chromatic";
 import * as THREE from "three";
 
-function BladeMesh({ mesh, wireframe, translucent }) {
+function BladeMesh({ mesh, temps, tMin, tMax, showHeatmap, wireframe, translucent }) {
+  const hasColors = Boolean(showHeatmap && temps && temps.length === mesh.num_vertices);
+
   const geometry = useMemo(() => {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(mesh.vertices, 3));
     geo.setIndex(mesh.indices);
     geo.computeVertexNormals();
     geo.computeBoundingSphere();
+
+    if (hasColors) {
+      const colors = new Float32Array(mesh.num_vertices * 3);
+      const span = Math.max(tMax - tMin, 1e-6);
+      const c = new THREE.Color();
+      for (let i = 0; i < mesh.num_vertices; i++) {
+        const norm = Math.min(1, Math.max(0, (temps[i] - tMin) / span));
+        c.set(interpolateTurbo(norm));
+        colors[i * 3] = c.r;
+        colors[i * 3 + 1] = c.g;
+        colors[i * 3 + 2] = c.b;
+      }
+      geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    }
+
     return geo;
-  }, [mesh]);
+  }, [mesh, temps, tMin, tMax, hasColors]);
 
   useEffect(() => () => geometry.dispose(), [geometry]);
 
   return (
     <mesh geometry={geometry} rotation={[-Math.PI / 2, 0, 0]}>
       <meshStandardMaterial
-        color="#875cf5"
-        metalness={0.35}
-        roughness={0.42}
+        key={hasColors ? "heatmap" : "solid"}
+        color={hasColors ? "#ffffff" : "#875cf5"}
+        vertexColors={hasColors}
+        metalness={hasColors ? 0.12 : 0.35}
+        roughness={hasColors ? 0.55 : 0.42}
         wireframe={wireframe}
-        transparent={translucent && !wireframe}
-        opacity={translucent && !wireframe ? 0.35 : 1.0}
-        depthWrite={!translucent || wireframe}
+        transparent={translucent && !wireframe && !hasColors}
+        opacity={translucent && !wireframe && !hasColors ? 0.35 : 1.0}
+        depthWrite={!translucent || wireframe || hasColors}
         side={THREE.DoubleSide}
       />
     </mesh>
@@ -70,10 +90,15 @@ function CollocationPoints({ collocation }) {
 export default function BladeScene({
   mesh,
   collocation,
-  wireframe,
+  heatmap,
+  snapshot,
+  showHeatmap,
   showCollocation,
+  wireframe,
   isDark,
 }) {
+  const temps = heatmap?.snapshots?.[snapshot] || null;
+
   return (
     <div
       className="w-full h-[500px] rounded-xl overflow-hidden border"
@@ -83,8 +108,8 @@ export default function BladeScene({
       }}
     >
       <Canvas camera={{ position: [90, 50, 95], fov: 42 }}>
-        <ambientLight intensity={0.75} />
-        <directionalLight position={[70, 90, 70]} intensity={1.35} />
+        <ambientLight intensity={0.8} />
+        <directionalLight position={[70, 90, 70]} intensity={1.25} />
         <directionalLight position={[-70, -40, -70]} intensity={0.45} />
         <gridHelper
           args={[140, 14, "#875cf5", isDark ? "#2e2e40" : "#cbd5e1"]}
@@ -93,6 +118,10 @@ export default function BladeScene({
         {mesh && (
           <BladeMesh
             mesh={mesh}
+            temps={temps}
+            tMin={heatmap?.t_min_k ?? 300}
+            tMax={heatmap?.t_max_k ?? 1100}
+            showHeatmap={showHeatmap}
             wireframe={wireframe}
             translucent={showCollocation && Boolean(collocation)}
           />
