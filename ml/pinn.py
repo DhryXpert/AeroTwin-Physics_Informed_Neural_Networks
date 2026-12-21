@@ -114,7 +114,7 @@ def build_heat_pinn(
 
     Args:
         k_ratio: Dimensionless conductivity multiplier (k / k_ref). Pass 1.0 for
-            forward simulation, or a `dde.Variable` for Week 3 inverse discovery
+            forward simulation, or a `dde.Variable` for inverse parameter discovery
             so both Fo and convective Bi update consistently.
     """
     geom = TurbineBladeGeometry()

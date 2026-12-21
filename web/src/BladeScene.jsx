@@ -101,7 +101,7 @@ export default function BladeScene({
 
   return (
     <div
-      className="w-full h-[500px] rounded-xl overflow-hidden border"
+      className="w-full h-[360px] lg:h-full lg:flex-1 lg:min-h-0 rounded-xl overflow-hidden border"
       style={{
         backgroundColor: isDark ? "#12121a" : "#f8fafc",
         borderColor: isDark ? "rgba(75, 75, 100, 0.4)" : "#e5e7eb",

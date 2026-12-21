@@ -1,4 +1,4 @@
-"""Week 1 PyTorch baseline network and 3D heat-equation PDE residual."""
+"""Baseline PyTorch MLP and 3D heat-equation PDE residual."""
 
 import torch
 import torch.nn as nn

@@ -1,0 +1,8 @@
+{
+  "n_unseen_points": 20000,
+  "mean_abs_residual": 0.00442656921222806,
+  "rmse_residual": 0.006196507718414068,
+  "normalized_residual_pct": 1.042,
+  "rel_l2_vs_fd_pct": 13.535,
+  "rmse_kelvin_vs_fd": 53.42
+}

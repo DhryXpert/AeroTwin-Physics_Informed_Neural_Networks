@@ -194,7 +194,7 @@ def run_physics_audit(
     fd_result = fd_result or solve_3d_fd_heat()
     rng = np.random.default_rng(seed)
 
-    # Sample fresh unseen interior points (never seen in Week 2 training)
+    # Sample unseen interior blade points (zero overlap with training collocation points)
     u = rng.random((n_unseen, 4))
     s = 0.5 * (1.0 - np.cos(np.pi * u[:, 0]))
     yc, _, yt, _ = naca2412_camber_thickness(s)
@@ -262,7 +262,7 @@ def export_heatmap_json(
     taus = (0.1, 0.5, 1.0)
     if model is None:
         fd_result = fd_result or solve_3d_fd_heat(snapshot_taus=taus)
-        source = "3D FD Reference (preview until Colab PINN export)"
+        source = "3D FD Reference"
     else:
         source = "DeepXDE 3D Heat PINN"
 

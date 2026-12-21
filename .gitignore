@@ -9,32 +9,25 @@ venv/
 env/
 .ipynb_checkpoints/
 
-# Heavy ML artifacts & generated meshes (kept in Google Drive)
+# Model checkpoints & temporary archives
 *.pt
 *.pth
 *.ckpt
 *.onnx
-*.msh
-*.npz
-*.h5
+*.zip
 results/checkpoints/
-data/*.bin
-data/*.npz
-data/*.msh
 
-# Keep web/public/data/ small (<15 MB) or synced per build; ignore OS temp files
-.DS_Store
-Thumbs.db
-
-# Node / React frontend (web/)
+# Node / React frontend
 web/node_modules/
 web/dist/
 web/.vite/
 web/*.local
 npm-debug.log*
 
-# Environment & secrets
+# Environment, local docs, and reference templates
 .env
 .env.*
+.DS_Store
+Thumbs.db
 Docs/
 Reference
