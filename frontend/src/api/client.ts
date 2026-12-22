@@ -135,6 +135,7 @@ export const aeroApi = {
   getModelInfo: (experimentId?: string) =>
     apiRequest<Record<string, unknown>>(experimentId ? `/model/info?experiment_id=${encodeURIComponent(experimentId)}` : '/model/info'),
   listExperiments: () => apiRequest<{ active_experiment_id: string | null; count: number; experiments: unknown[] }>('/experiments'),
+  listGeometries: () => apiRequest<{ count: number; geometries: unknown[] }>('/geometries'),
   predictPoints: (payload: PredictPointsPayload) =>
     apiRequest<PredictPointsResponse>('/predict', { method: 'POST', body: JSON.stringify(payload) }),
   predictGrid: (payload: PredictGridPayload) =>

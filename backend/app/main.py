@@ -96,6 +96,21 @@ def create_app(settings: BackendSettings | None = None) -> FastAPI:
             "experiments": exps,
         }
 
+    @app.get("/geometries")
+    def list_geometries() -> dict[str, Any]:
+        import json
+        from pathlib import Path
+
+        geom_dir = Path(__file__).resolve().parents[2] / "datasets" / "geometries"
+        items: list[dict[str, Any]] = []
+        if geom_dir.is_dir():
+            for meta_file in sorted(geom_dir.glob("*_metadata.json")):
+                try:
+                    items.append(json.loads(meta_file.read_text(encoding="utf-8")))
+                except Exception:
+                    continue
+        return {"count": len(items), "geometries": items}
+
     @app.get("/model/info")
     def model_info(experiment_id: str | None = None) -> dict[str, Any]:
         loaded = _resolve_model(service, experiment_id)

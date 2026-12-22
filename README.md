@@ -35,6 +35,9 @@ Starting from a **2D transient heat conduction PINN** validated against a determ
 | [Deployment Guide](docs/DEPLOYMENT_GUIDE.md) | Environment variables, local runbook, Docker Compose setup, and artifact volume strategy. |
 | [Final Technical Report](docs/FINAL_PROJECT_REPORT.md) | Complete methodology, measured `EXP-001`/`EXP-002`/`EXP-003` metrics, latency benchmarks, and honest limitations. |
 | [Phase 11 Validation Report](docs/PHASE_11_VALIDATION_REPORT.md) | Autograd/FDM finite-difference proof, checkpoint reproducibility checks, and hardened QA status. |
+| [Phase 12 Geometry Report](docs/PHASE_12_GEOMETRY_REPORT.md) | VKI `LS-94` provenance, reusable 2D airfoil ingestion pipeline, BC operators, and `EXP-004` readiness. |
+| [Final Validation Report](docs/FINAL_VALIDATION_REPORT.md) | Unified benchmark matrix, API handler latency/error checks, and automated test status. |
+| [Project Architecture Summary](docs/PROJECT_ARCHITECTURE.md) | End-to-end implemented data flow across `scientific-ml/`, `backend/`, `frontend/`, and `infrastructure/`. |
 | [Development Roadmap](docs/DEVELOPMENT_ROADMAP.md) | Phased milestones (M1–M8) with measurable engineering acceptance criteria. |
 | [Project Structure](docs/PROJECT_STRUCTURE.md) | Proposed monorepo layout separating `frontend/`, `backend/`, `scientific-ml/`, `datasets/`, `models/`, `docs/`, `scripts/`, `tests/`, and `infrastructure/`. |
 

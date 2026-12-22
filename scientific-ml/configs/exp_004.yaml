@@ -1,0 +1,43 @@
+# AeroTwin Phase 12 — Geometry-Aware Turbine Blade PINN Configuration
+experiment_id: "AEROTWIN-PINN-EXP-004"
+status: "scaffolding_ready_pending_real_ls94_data_and_numerical_reference"
+data_provenance: "synthetic_demo"
+
+geometry:
+  name: "synthetic_turbine_blade_demo"
+  source_label: "synthetic_demo"
+  file_path: "datasets/geometries/synthetic_turbine_blade_demo_processed.json"
+  real_target_citation: "VKI LS-94 — Zenodo DOI 10.5281/zenodo.18932994 (LS94_database_REV260302.zip, not yet downloaded)"
+  chord_m: 0.067
+
+domain:
+  t_min: 0.0
+  t_max: 20.0
+
+material:
+  name: "Inconel 718 (Nominal Assumed Engineering Constants)"
+  provenance: "assumed_engineering"
+  rho_kg_m3: 8190.0
+  cp_j_kg_k: 435.0
+  k_w_m_k: 11.4
+
+boundary_conditions:
+  provenance: "synthetic_demo"
+  preset: "synthetic_demo_hpt_convection"
+  zones:
+    leading_edge: { kind: "robin", h_w_m2_k: 1200.0, t_inf_k: 1350.0 }
+    suction_side: { kind: "robin", h_w_m2_k: 800.0, t_inf_k: 1250.0 }
+    pressure_side: { kind: "robin", h_w_m2_k: 700.0, t_inf_k: 1200.0 }
+    trailing_edge: { kind: "robin", h_w_m2_k: 900.0, t_inf_k: 1180.0 }
+
+pinn:
+  hidden_layers: 5
+  neurons_per_layer: 64
+  activation: "tanh"
+  n_interior: 2048
+  n_boundary: 512
+  n_ic: 256
+  checkpoint_namespace: "checkpoints/exp_004"
+
+training_ready: false
+training_blocker: "Pending downloaded VKI LS-94 coordinates/BCs and verified FEM/FVM unstructured-mesh reference solver."

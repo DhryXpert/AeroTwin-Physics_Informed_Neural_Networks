@@ -12,12 +12,19 @@ interface ExperimentOption {
   experiment_id: string;
 }
 
+interface GeometryMeta {
+  name: string;
+  source_label: string;
+  chord_m: number;
+}
+
 export const DigitalTwinStudioPage: React.FC = () => {
   const { temperatureUnit } = useAeroTwinStore();
 
   const [backendConnected, setBackendConnected] = useState(false);
   const [backendError, setBackendError] = useState<string | null>(null);
   const [experiments, setExperiments] = useState<ExperimentOption[]>([]);
+  const [geometryMeta, setGeometryMeta] = useState<GeometryMeta | null>(null);
   const [selectedExperimentId, setSelectedExperimentId] = useState<string>('');
   const [maxTimeSec, setMaxTimeSec] = useState(10);
 
@@ -47,6 +54,16 @@ export const DigitalTwinStudioPage: React.FC = () => {
       const expList = await aeroApi.listExperiments();
       setExperiments((expList.experiments as ExperimentOption[]) ?? []);
       setSelectedExperimentId(health.active_experiment_id);
+
+      aeroApi
+        .listGeometries()
+        .then((gRes) => {
+          const first = (gRes.geometries as GeometryMeta[] | undefined)?.[0] ?? null;
+          setGeometryMeta(first);
+        })
+        .catch(() => {
+          setGeometryMeta(null);
+        });
 
       const info = await aeroApi.getModelInfo(health.active_experiment_id);
       const norm = info.normalization as { t_max?: number } | undefined;
@@ -376,6 +393,19 @@ export const DigitalTwinStudioPage: React.FC = () => {
                 <span className="font-mono text-aero-text tabular-nums">
                   {gridData ? `${gridData.inference_ms.toFixed(2)} ms` : '—'}
                 </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-aero-muted">Geometry Profile</span>
+                <span className="truncate font-mono text-aero-text max-w-[160px]" title={geometryMeta?.name ?? 'procedural_demo'}>
+                  {geometryMeta ? geometryMeta.name : 'procedural_demo'}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-aero-muted">Data Provenance</span>
+                <StatusBadge
+                  label={geometryMeta?.source_label === 'real_experimental' ? 'Real Experimental' : 'Synthetic / Benchmark'}
+                  tone={geometryMeta?.source_label === 'real_experimental' ? 'nominal' : 'demo'}
+                />
               </div>
             </div>
           </div>
