@@ -148,7 +148,9 @@ def build_heat_pinn(
         # Hot gas peaks near leading edge (x_chord=0) and upper span; cooler near root/TE.
         theta_gas = (0.72 + 0.28 * torch.exp(-3.0 * x_chord)) * (0.75 + 0.25 * z_frac)
         h_local = H_CONV_BASE + (H_CONV_LE - H_CONV_BASE) * torch.exp(-5.0 * x_chord)
-        bi = bi_for_k_ratio(h_local, k_ratio)
+        # Detach trainable k_ratio in Bi so early skin-gradient underfitting cannot bias k upward.
+        k_bi = torch.clamp(k_ratio.detach(), min=0.1) if isinstance(k_ratio, torch.Tensor) else k_ratio
+        bi = bi_for_k_ratio(h_local, k_bi)
         return -bi * (theta - theta_gas)
 
     ic = dde.icbc.IC(geomtime, lambda x: 0.0, lambda _, on_init: on_init)
