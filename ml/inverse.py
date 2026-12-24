@@ -182,7 +182,7 @@ def build_inverse_pinn(
 def train_inverse_pinn(
     sensor_data: dict[str, Any],
     k_init_w_mk: float = 10.8,
-    adam_steps: int = 6000,
+    adam_steps: int = 4500,
     num_domain: int = 8192,
     num_boundary: int = 2048,
     num_initial: int = 1024,
@@ -208,15 +208,15 @@ def train_inverse_pinn(
     if resample_period > 0:
         callbacks.append(dde.callbacks.PDEPointResampler(period=resample_period))
 
-    step_decay = ("step", max(1000, adam_steps // 2), 0.5)
+    cosine_decay = ("cosine", adam_steps, 1e-4)
     model.compile(
         "adam",
         lr=lr,
-        decay=step_decay,
+        decay=cosine_decay,
         loss_weights=loss_weights,
         external_trainable_variables=[k_var],
     )
-    model.train(iterations=adam_steps, display_every=1000, callbacks=callbacks)
+    model.train(iterations=adam_steps, display_every=1500, callbacks=callbacks)
 
     coords = np.asarray(sensor_data["coords_star"], dtype=dde.config.real(np))
     pred_k = to_kelvin(model.predict(coords).ravel())
