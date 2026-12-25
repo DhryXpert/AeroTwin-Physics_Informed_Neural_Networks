@@ -90,8 +90,14 @@ def solve_3d_fd_heat(
 
     # Scale voxel convective exchange slightly (~0.78) to offset staircase surface over-area
     stair_scale = 0.78
-    target_steps = {max(1, int(round(tau * n_steps))): float(tau) for tau in snapshot_taus}
     snapshots: dict[float, np.ndarray] = {}
+    target_steps: dict[int, float] = {}
+    for tau in snapshot_taus:
+        tau_f = float(tau)
+        if tau_f <= 0.0:
+            snapshots[tau_f] = np.zeros((nx, ny, nz), dtype=np.float64)
+        else:
+            target_steps[max(1, int(round(tau_f * n_steps)))] = tau_f
 
     for step in range(1, n_steps + 1):
         tp = np.pad(theta, 1, mode="edge")
@@ -254,25 +260,37 @@ def export_heatmap_json(
     model=None,
     fd_result: dict[str, Any] | None = None,
     audit_metrics: dict[str, Any] | None = None,
+    taus: tuple[float, ...] | None = None,
 ) -> dict[str, Any]:
-    """Evaluate blade vertex temperatures at t=[1s, 5s, 10s] and write blade_heatmap.json."""
+    """Evaluate blade vertex temperatures across t in [0, 10s] and write blade_heatmap.json."""
     mesh = json.loads(Path(mesh_path).read_text(encoding="utf-8"))
     xyz_star = mesh_vertices_to_star(mesh["vertices"])
 
-    taus = (0.1, 0.5, 1.0)
+    if taus is None:
+        taus = tuple(float(round(t, 4)) for t in np.linspace(0.0, 1.0, 21))
+
     if model is None:
         fd_result = fd_result or solve_3d_fd_heat(snapshot_taus=taus)
         source = "3D FD Reference"
     else:
+        import torch
+
         source = "DeepXDE 3D Heat PINN"
+        device = next(model.net.parameters()).device
+        model.net.eval()
 
     snapshots: dict[str, list[float]] = {}
+    times_s: list[float] = []
     all_temps = []
     for tau in taus:
-        label = f"{int(round(tau * T_MAX))}s"
+        t_sec = round(float(tau) * T_MAX, 2)
+        label = f"{t_sec:g}s"
+        times_s.append(t_sec)
         if model is not None:
             x_in = np.hstack([xyz_star, np.full((len(xyz_star), 1), tau)]).astype(np.float32)
-            theta = np.clip(model.predict(x_in).ravel(), 0.0, 1.2)
+            with torch.no_grad():
+                raw = model.net(torch.as_tensor(x_in, dtype=torch.float32, device=device)).cpu().numpy().ravel()
+            theta = np.clip(raw, 0.0, 1.2)
         else:
             theta = interpolate_fd_field(fd_result, tau, xyz_star)
         temp_k = np.round(to_kelvin(theta), 2)
@@ -286,6 +304,7 @@ def export_heatmap_json(
         "source": source,
         "t_min_k": round(float(np.min(stacked)), 1),
         "t_max_k": round(float(np.max(stacked)), 1),
+        "times_s": times_s,
         "default_snapshot": "10s",
         "snapshots": snapshots,
         "audit": audit_metrics,
@@ -297,9 +316,27 @@ def export_heatmap_json(
 
 
 if __name__ == "__main__":
-    fd = solve_3d_fd_heat()
-    meta = export_heatmap_json(fd_result=fd)
-    print(
-        f"3D FD solved ({fd['active_cells']} blade cells, {fd['n_steps']} steps) | "
-        f"Range: {meta['t_min_k']} K -> {meta['t_max_k']} K"
-    )
+    ckpt = Path("results/forward_pinn-9000.pt")
+    audit_file = Path("results/mid_review_audit.json")
+    audit_metrics = json.loads(audit_file.read_text(encoding="utf-8")) if audit_file.exists() else None
+
+    if ckpt.exists():
+        import torch
+        from ml.pinn import build_heat_pinn
+
+        pinn_model, _, _ = build_heat_pinn(num_domain=64, num_boundary=32, num_initial=32)
+        device = next(pinn_model.net.parameters()).device
+        state = torch.load(ckpt, map_location=device, weights_only=True)
+        pinn_model.net.load_state_dict(state["model_state_dict"])
+        meta = export_heatmap_json(model=pinn_model, audit_metrics=audit_metrics)
+        print(
+            f"Exported {len(meta['times_s'])} PINN frames ({meta['times_s'][0]:g}s..{meta['times_s'][-1]:g}s) | "
+            f"Range: {meta['t_min_k']} K -> {meta['t_max_k']} K"
+        )
+    else:
+        fd = solve_3d_fd_heat(snapshot_taus=tuple(float(round(t, 4)) for t in np.linspace(0.0, 1.0, 21)))
+        meta = export_heatmap_json(fd_result=fd, audit_metrics=audit_metrics)
+        print(
+            f"3D FD solved ({fd['active_cells']} blade cells, {fd['n_steps']} steps) | "
+            f"Range: {meta['t_min_k']} K -> {meta['t_max_k']} K"
+        )
