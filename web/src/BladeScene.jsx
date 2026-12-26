@@ -14,22 +14,27 @@ function BladeMesh({ mesh, temps, tMin, tMax, showHeatmap, wireframe, translucen
     geo.computeVertexNormals();
     geo.computeBoundingSphere();
 
-    if (hasColors) {
-      const colors = new Float32Array(mesh.num_vertices * 3);
-      const span = Math.max(tMax - tMin, 1e-6);
-      const c = new THREE.Color();
-      for (let i = 0; i < mesh.num_vertices; i++) {
-        const norm = Math.min(1, Math.max(0, (temps[i] - tMin) / span));
-        c.set(interpolateTurbo(norm));
-        colors[i * 3] = c.r;
-        colors[i * 3 + 1] = c.g;
-        colors[i * 3 + 2] = c.b;
-      }
-      geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-    }
-
+    const colors = new Float32Array(mesh.num_vertices * 3);
+    colors.fill(1.0);
+    geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
     return geo;
-  }, [mesh, temps, tMin, tMax, hasColors]);
+  }, [mesh]);
+
+  useEffect(() => {
+    if (!hasColors) return;
+    const colorAttr = geometry.getAttribute("color");
+    const colors = colorAttr.array;
+    const span = Math.max(tMax - tMin, 1e-6);
+    const c = new THREE.Color();
+    for (let i = 0; i < mesh.num_vertices; i++) {
+      const norm = Math.min(1, Math.max(0, (temps[i] - tMin) / span));
+      c.set(interpolateTurbo(norm));
+      colors[i * 3] = c.r;
+      colors[i * 3 + 1] = c.g;
+      colors[i * 3 + 2] = c.b;
+    }
+    colorAttr.needsUpdate = true;
+  }, [geometry, mesh.num_vertices, temps, tMin, tMax, hasColors]);
 
   useEffect(() => () => geometry.dispose(), [geometry]);
 
@@ -92,12 +97,13 @@ export default function BladeScene({
   collocation,
   heatmap,
   snapshot,
+  temps: tempsProp,
   showHeatmap,
   showCollocation,
   wireframe,
   isDark,
 }) {
-  const temps = heatmap?.snapshots?.[snapshot] || null;
+  const temps = tempsProp || heatmap?.snapshots?.[snapshot] || null;
 
   return (
     <div
