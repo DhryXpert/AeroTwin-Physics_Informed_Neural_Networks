@@ -1,7 +1,44 @@
-import { useEffect, useMemo, useState } from "react";
-import { LuBox, LuFlame, LuMoon, LuSun } from "react-icons/lu";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { LuBox, LuFlame, LuMoon, LuPause, LuPlay, LuRotateCcw, LuSun } from "react-icons/lu";
 import { interpolateTurbo } from "d3-scale-chromatic";
 import BladeScene from "./BladeScene";
+
+function getTimeline(heatmap) {
+  if (!heatmap?.snapshots) return [];
+  const rawTimes =
+    Array.isArray(heatmap.times_s) && heatmap.times_s.length > 0
+      ? heatmap.times_s
+      : Object.keys(heatmap.snapshots).map((k) => parseFloat(k));
+
+  return rawTimes
+    .map((t) => ({ t: Number(t), key: `${Number(t)}s` }))
+    .filter((entry) => Array.isArray(heatmap.snapshots[entry.key]))
+    .sort((a, b) => a.t - b.t);
+}
+
+function interpolateTemps(heatmap, timeline, timeSec) {
+  if (!heatmap?.snapshots || timeline.length === 0) return null;
+  if (timeSec <= timeline[0].t) return heatmap.snapshots[timeline[0].key];
+  const last = timeline[timeline.length - 1];
+  if (timeSec >= last.t) return heatmap.snapshots[last.key];
+
+  let idx = 0;
+  while (idx < timeline.length - 2 && timeline[idx + 1].t < timeSec) {
+    idx += 1;
+  }
+  const f0 = timeline[idx];
+  const f1 = timeline[idx + 1];
+  const a0 = heatmap.snapshots[f0.key];
+  const a1 = heatmap.snapshots[f1.key];
+  const span = Math.max(f1.t - f0.t, 1e-6);
+  const alpha = (timeSec - f0.t) / span;
+
+  const blended = new Float32Array(a0.length);
+  for (let i = 0; i < a0.length; i++) {
+    blended[i] = a0[i] + (a1[i] - a0[i]) * alpha;
+  }
+  return blended;
+}
 
 function ColorbarLegend({ tMin, tMax, source }) {
   const gradient = useMemo(() => {
@@ -37,13 +74,17 @@ export default function App() {
   const [mesh, setMesh] = useState(null);
   const [collocation, setCollocation] = useState(null);
   const [heatmap, setHeatmap] = useState(null);
-  const [snapshot, setSnapshot] = useState("10s");
+  const [timeSec, setTimeSec] = useState(10);
+  const [isPlaying, setIsPlaying] = useState(false);
   const [showHeatmap, setShowHeatmap] = useState(true);
   const [showCollocation, setShowCollocation] = useState(false);
   const [wireframe, setWireframe] = useState(false);
   const [error, setError] = useState(null);
+  const lastFrameRef = useRef(null);
 
   const isDark = theme === "dark";
+  const timeline = useMemo(() => getTimeline(heatmap), [heatmap]);
+  const maxTime = timeline.length > 0 ? timeline[timeline.length - 1].t : 10;
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -68,7 +109,8 @@ export default function App() {
         setCollocation(collocData);
         setHeatmap(heatmapData);
         if (heatmapData?.default_snapshot) {
-          setSnapshot(heatmapData.default_snapshot);
+          const parsed = parseFloat(heatmapData.default_snapshot);
+          if (!Number.isNaN(parsed)) setTimeSec(parsed);
         }
         if (!heatmapData && collocData) {
           setShowCollocation(true);
@@ -77,7 +119,45 @@ export default function App() {
       .catch((err) => setError(err.message));
   }, []);
 
-  const snapshotKeys = heatmap ? Object.keys(heatmap.snapshots) : [];
+  useEffect(() => {
+    if (!isPlaying || !showHeatmap || timeline.length < 2) {
+      lastFrameRef.current = null;
+      return undefined;
+    }
+
+    let rafId = 0;
+    const tick = (now) => {
+      if (lastFrameRef.current !== null) {
+        const dt = (now - lastFrameRef.current) / 1000;
+        setTimeSec((prev) => {
+          const next = prev + dt * 1.5;
+          return next > maxTime ? 0 : next;
+        });
+      }
+      lastFrameRef.current = now;
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [isPlaying, showHeatmap, timeline.length, maxTime]);
+
+  const currentTemps = useMemo(
+    () => interpolateTemps(heatmap, timeline, timeSec),
+    [heatmap, timeline, timeSec]
+  );
+
+  const togglePlay = () => {
+    if (!isPlaying && timeSec >= maxTime - 0.05) {
+      setTimeSec(0);
+    }
+    setIsPlaying((p) => !p);
+  };
+
+  const quickTimes = useMemo(() => {
+    const candidates = [0, 1, 5, 10];
+    return candidates.filter((t) => t <= maxTime + 1e-6);
+  }, [maxTime]);
 
   return (
     <div className="min-h-screen lg:h-screen flex flex-col lg:overflow-hidden">
@@ -186,7 +266,7 @@ export default function App() {
                 mesh={mesh}
                 collocation={collocation}
                 heatmap={heatmap}
-                snapshot={snapshot}
+                temps={currentTemps}
                 showHeatmap={showHeatmap}
                 showCollocation={showCollocation}
                 wireframe={wireframe}
@@ -208,31 +288,81 @@ export default function App() {
             <section className="card">
               <h3 className="text-sm font-semibold mb-3">Simulation Controls</h3>
 
-              {showHeatmap && snapshotKeys.length > 0 && (
-                <div className="mb-3">
-                  <div className="text-xs opacity-70 mb-2">Thermal Time Snapshot</div>
-                  <div className="grid grid-cols-3 gap-2 text-xs">
-                    {snapshotKeys.map((key) => (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => setSnapshot(key)}
-                        className="py-2 rounded-lg border cursor-pointer font-mono font-medium transition-colors"
-                        style={
-                          snapshot === key
-                            ? {
-                                backgroundColor: "#875cf5",
-                                color: "#ffffff",
-                                borderColor: "#875cf5",
-                              }
-                            : {
-                                borderColor: isDark ? "#3a3a50" : "#e2e8f0",
-                              }
-                        }
-                      >
-                        t = {key}
-                      </button>
-                    ))}
+              {showHeatmap && timeline.length > 0 && (
+                <div className="mb-3 space-y-2.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="opacity-70">Transient Playback (0–{maxTime}s)</span>
+                    <span className="font-mono font-semibold text-primary">
+                      t = {timeSec.toFixed(1)} s
+                    </span>
+                  </div>
+
+                  <input
+                    type="range"
+                    min={0}
+                    max={maxTime}
+                    step={0.1}
+                    value={timeSec}
+                    aria-label="Thermal simulation time in seconds"
+                    onChange={(e) => {
+                      setIsPlaying(false);
+                      setTimeSec(parseFloat(e.target.value));
+                    }}
+                    className="w-full accent-[#875cf5] cursor-pointer"
+                  />
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={togglePlay}
+                      aria-pressed={isPlaying}
+                      className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-medium cursor-pointer transition-colors bg-primary text-white hover:opacity-95"
+                    >
+                      {isPlaying ? <LuPause size={14} /> : <LuPlay size={14} />}
+                      {isPlaying ? "Pause" : "Play 0–10s"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsPlaying(false);
+                        setTimeSec(0);
+                      }}
+                      aria-label="Reset time to 0s"
+                      className="card-btn"
+                    >
+                      <LuRotateCcw size={14} />
+                      Reset
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-4 gap-1.5 text-[11px]">
+                    {quickTimes.map((t) => {
+                      const active = Math.abs(timeSec - t) < 0.06;
+                      return (
+                        <button
+                          key={t}
+                          type="button"
+                          onClick={() => {
+                            setIsPlaying(false);
+                            setTimeSec(t);
+                          }}
+                          className="py-1.5 rounded-lg border cursor-pointer font-mono font-medium transition-colors"
+                          style={
+                            active
+                              ? {
+                                  backgroundColor: "#875cf5",
+                                  color: "#ffffff",
+                                  borderColor: "#875cf5",
+                                }
+                              : {
+                                  borderColor: isDark ? "#3a3a50" : "#e2e8f0",
+                                }
+                          }
+                        >
+                          {t}s
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               )}
